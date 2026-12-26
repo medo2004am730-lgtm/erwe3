@@ -1,0 +1,29 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  function admin() { return request.auth != null && request.auth.uid == '2rCz3FUcJchEGcfjskuDB3DYJ3M2'; }
+  function approved() { return admin() || (request.auth != null && exists(/databases/$(database)/documents/members/$(request.auth.uid)) && get(/databases/$(database)/documents/members/$(request.auth.uid)).data.active == true); }
+  match /members/{uid} {
+   allow get: if admin() || (request.auth != null && request.auth.uid == uid);
+   allow list, create, update, delete: if admin();
+  }
+  match /subjects/{id} {
+   allow read: if approved();
+   allow write: if admin();
+   match /posts/{postId} {
+    allow read: if approved();
+    allow write: if admin();
+    match /fileChunks/{part} {
+     allow get: if approved() && exists(/databases/$(database)/documents/subjects/$(id)/posts/$(postId));
+     allow create, update: if admin() && request.resource.data.keys().hasOnly(['data']) && request.resource.data.data is bytes && request.resource.data.data.size() <= 393216;
+     allow delete: if admin();
+    }
+   }
+  }
+  match /groups/{id} { allow read, write: if admin(); }
+  match /announcements/{id} { allow read, write: if admin(); }
+  match /lectures/{id} { allow read, write: if admin(); }
+  match /groups/{id}/messages/{msg} { allow read, write: if admin(); }
+  match /direct/{thread}/{document=**} { allow read, write: if admin(); }
+ }
+}

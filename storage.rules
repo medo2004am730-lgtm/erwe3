@@ -1,0 +1,12 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function admin() { return request.auth != null && request.auth.uid == '2rCz3FUcJchEGcfjskuDB3DYJ3M2'; }
+    function member() { return request.auth != null && firestore.exists(/databases/(default)/documents/members/$(request.auth.uid)) && firestore.get(/databases/(default)/documents/members/$(request.auth.uid)).data.active == true; }
+    match /lectures/{id}/{filename} {
+      allow read: if admin() || member();
+      allow create, update: if admin() && request.resource.size < 20 * 1024 * 1024;
+      allow delete: if admin();
+    }
+  }
+}
